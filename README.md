@@ -13,8 +13,8 @@ Fraud against U.S. consumers, businesses, and public programs is large and growi
 
 | Source | Finding |
 |---|---|
-| **Federal Trade Commission** (Mar 2025) | Consumers reported losing **$12.5 billion** to fraud in 2024, a **25% increase** over 2023 |
-| **FBI Internet Crime Complaint Center** (2024 report) | **$16.6 billion** in reported cybercrime losses, up **33%**; cyber-enabled fraud made up $13.7 billion |
+| **Federal Trade Commission** (Mar 2026) | Consumers reported losing **$15.9 billion** to fraud in 2025, up from $12.5 billion in 2024 |
+| **FBI Internet Crime Complaint Center** (2025 report) | **$20.9 billion** in reported cybercrime losses, up **26%** from 2024 |
 | **U.S. Government Accountability Office**, GAO-24-105833 (Apr 2024) | The federal government loses an estimated **$233–$521 billion per year** to fraud |
 
 Much of this loss comes from **organized** fraud. Rings of cards route activity through shared, often compromised, devices and IP addresses and cash out through a few colluding merchants. Each transaction can look ordinary on its own, so models that score transactions **one at a time** miss the pattern. A second problem is that supervised models learn *yesterday's* fraud, so a new attack tactic can pass undetected.
@@ -32,11 +32,13 @@ FinGuard-XAI models every payment as part of a **live, time-aware graph** of car
 ## Key results — 5 independent seeds, 95% confidence intervals
 Source: [`reports/EXPERIMENTS.md`](reports/EXPERIMENTS.md), reproducible with one command. Controlled synthetic data with documented fraud scenarios; a public-benchmark pipeline is included ([notebook 07](https://colab.research.google.com/github/sibbirhossain/finguard-xai/blob/main/notebooks/07_public_benchmark_ieee_cis.ipynb)).
 
-| | Conventional model (gradient-boosted trees, no graph) | **FinGuard-XAI temporal GNN** |
-|---|---|---|
-| PR-AUC (key metric for rare fraud) | 0.701 [0.608, 0.805] | **0.933 [0.908, 0.957]** |
-| Fraud caught (recall) | 71.9% | **89.5%** |
-| Legitimate transactions wrongly flagged (FPR) | 2.50% | **0.60%**, about 4× fewer false alarms |
+| | Conventional model (gradient-boosted trees, no graph) | **Temporal GNN alone** | Full system (GNN + novelty channel) |
+|---|---|---|---|
+| PR-AUC (key metric for rare fraud) | 0.701 [0.608, 0.805] | **0.933 [0.908, 0.957]** | 0.816 [0.753, 0.883] |
+| Fraud caught (recall) | 71.9% | 89.5% | **91.2%** |
+| Legitimate transactions wrongly flagged (FPR) | 2.50% | **0.60%**, about 4× fewer false alarms | 1.14% |
+
+**Read these two columns separately.** The 0.933 belongs to the GNN alone. The full system adds the novelty channel, which catches fraud types missing from the training data (next table) but ranks known fraud less precisely, so its PR-AUC is 0.816.
 
 **Never-seen fraud.** Account takeover was removed from all training and validation data:
 
@@ -113,9 +115,9 @@ The method needs only pseudonymous identifiers (card, device, merchant, network)
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt
 python -m src.models.train                          # train + evaluate (~1-2 min)
-python -m src.experiments.run_experiments           # full 5-seed suite (~12 min)
+python -m src.experiments.run_experiments           # 5-seed suite; reuses saved runs
+rm -r reports/runs && python -m src.experiments.run_experiments   # recompute from scratch (~12 min)
 python -m src.experiments.robustness --seed 0 1 2 3 4 --aggregate   # adversarial study (~10 min)
-python paper/make_paper.py && cd paper && pdflatex finguard_xai.tex   # rebuild the preprint from reports/
 uvicorn src.api.main:app --port 8000                # API docs at /docs
 python -m src.api.stream_simulator --n 3000 --rate 100
 cd frontend && npm install && npm run dev           # dashboard at localhost:5173
@@ -139,7 +141,7 @@ Security: optional API-key auth (`FINGUARD_API_KEY`), strict input validation, r
 - Adversarial tests use heuristic attackers; white-box attacks with knowledge of the model are not yet evaluated. Ring counts per test window are small (32–125), so robustness estimates carry high variance.
 
 ## Roadmap
-IEEE-CIS multi-seed results · white-box adversarial evaluation · automated drift-triggered retraining · archived release with DOI.
+IEEE-CIS multi-seed results · white-box adversarial evaluation · automated drift-triggered retraining.
 
 ## Author
 **Md Sibbir Hossain** (M.S. Computer Science, The City College of New York) · [ORCID 0009-0002-0795-4512](https://orcid.org/0009-0002-0795-4512).
@@ -147,7 +149,7 @@ Software engineer building payment-integrity data systems for U.S. healthcare, i
 This project extends the architecture described in a paper he co-authored: *"Detecting Financial Fraud in Real-Time Transactions Using Graph Neural Networks and Anomaly Detection Techniques"* (JEFAS 7(6), 2025, [doi:10.32996/jefas.2025.7.6.1](https://doi.org/10.32996/jefas.2025.7.6.1)). The novelty channel, point-in-time evaluation, multi-seed study, and open implementation are new in this repository.
 
 ## Preprint
-[**Dual-Channel Temporal Graph Learning for Real-Time Detection of Coordinated and Previously Unseen Payment Fraud**](paper/finguard_xai.pdf). Every number in the paper is generated from `reports/` by `paper/make_paper.py`.
+[**Dual-Channel Temporal Graph Learning for Real-Time Detection of Coordinated and Previously Unseen Payment Fraud**](paper/finguard_xai.pdf). The result tables match [`reports/EXPERIMENTS.md`](reports/EXPERIMENTS.md) and [`reports/robustness/ROBUSTNESS.md`](reports/robustness/ROBUSTNESS.md).
 
 ## Citation
 See [`CITATION.cff`](CITATION.cff). License: MIT.

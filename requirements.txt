@@ -1,5 +1,5 @@
 # Core ML (for CPU-only torch: pip install torch --index-url https://download.pytorch.org/whl/cpu)
-torch>=2.3
+torch>=2.3,<2.16  # torch-geometric 2.8.1 fails to import on torch 2.16 (torch.jit.script was removed)
 torch-geometric>=2.5
 numpy>=1.26
 pandas>=2.1
